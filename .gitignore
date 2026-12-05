@@ -1,0 +1,5 @@
+# DOCKUTIL-1: MySQL data directory (contains TLS private keys) must never be committed
+zookeeper_mysql_memcache_redis_set/t/data/
+zookeeper_mysql_memcache_redis_set/docker_data/
+.env
+*.pem

@@ -22,7 +22,7 @@ The following services are included in this setup:
 
 | Service   | Internal Port | Host Port | Connection String                      |
 |-----------|---------------|-----------|----------------------------------------|
-| MySQL     | 3306          | 3306      | mysql://root:123456@localhost:3306     |
+| MySQL     | 3306          | 3306      | mysql://root:<password>@localhost:3306     |
 | Memcached | 11211         | 11211     | localhost:11211                        |
 | Redis     | 6379          | 6379      | redis://localhost:6379                 |
 | Kafka     | 9092          | 9092,9094 | localhost:29092 (external connections) |
@@ -35,7 +35,7 @@ MySQL is available on port 3306 with the following default credentials:
 - **Host**: localhost
 - **Port**: 3306
 - **Username**: root
-- **Password**: 123456
+- **Password**: the value of `MYSQL_ROOT_PASSWORD` in your `.env`
 
 ### Connecting via Command Line
 
@@ -44,7 +44,7 @@ MySQL is available on port 3306 with the following default credentials:
 docker exec -it zookeeper_mysql_memcache_redis_set-mysql-1 /bin/mysql -h localhost -P 3306 -u root -p
 #Using local tools
 mysql -h localhost -P 3306 -u root -p
-# Enter password: 123456
+# Enter password: (your MYSQL_ROOT_PASSWORD)
 ```
 
 ### Creating a New User and Database
@@ -233,3 +233,14 @@ docker exec -it kafka kafka-topics.sh --describe --topic my-topic --bootstrap-se
 kafka-topics.sh --describe --topic my-topic --bootstrap-server localhost:29092
 ```
 
+
+## Configuration and secrets
+
+Copy `.env.example` to `.env` (gitignored) and set `MYSQL_ROOT_PASSWORD` before `docker-compose up`; compose refuses to start without it. The MySQL data directory is created empty by compose on first start (`t/data/` is gitignored and must never be committed).
+
+## Repository history purge (maintainer action)
+
+`t/data/` was previously committed, including TLS/RSA private key files (`ca-key.pem`, `server-key.pem`, `client-key.pem`, `private_key.pem`) and the InnoDB files. Removing it from the tree does not remove it from git history. The maintainer must:
+
+1. Revoke/rotate those keys and the MySQL root credential (treat them as compromised).
+2. Purge `zookeeper_mysql_memcache_redis_set/t/data` from history (e.g. `git filter-repo --path zookeeper_mysql_memcache_redis_set/t/data --invert-paths`), then force-push and ask collaborators to re-clone. This is what shrinks the ~207 MB repository.
