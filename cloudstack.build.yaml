@@ -6,13 +6,14 @@ commands:
     echo "== test: no tracked MySQL data"
     bash tests/test_no_tracked_mysql_data.sh
     echo "== shellcheck tests/*.sh"
+    [ -x .ci-venv/bin/pip ] || python3 -m venv .ci-venv
     if ! command -v shellcheck >/dev/null; then
-      python3 -m venv .ci-venv && .ci-venv/bin/pip install -q shellcheck-py
+      .ci-venv/bin/pip install -q shellcheck-py
       PATH="$PWD/.ci-venv/bin:$PATH"
     fi
     shellcheck tests/*.sh
     echo "== yaml parse (compose + k8s, multi-doc)"
-    python3 -m venv .ci-venv && .ci-venv/bin/pip install -q pyyaml
+    .ci-venv/bin/pip install -q pyyaml
     git ls-files '*.yml' '*.yaml' '*.yml_with_elastic' | .ci-venv/bin/python -c 'import sys, yaml; bad = 0
     for f in sys.stdin.read().split():
         try:
