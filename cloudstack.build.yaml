@@ -1,0 +1,32 @@
+# DOCKUTIL-2: pr-check for the Docker Compose / k8s YAML utilities.
+# One verify command; every part fails the build on a real defect.
+commands:
+  verify: |
+    set -euo pipefail
+    echo "== test: no tracked MySQL data"
+    bash tests/test_no_tracked_mysql_data.sh
+    echo "== shellcheck tests/*.sh"
+    [ -x .ci-venv/bin/pip ] || python3 -m venv .ci-venv
+    if ! command -v shellcheck >/dev/null; then
+      .ci-venv/bin/pip install -q shellcheck-py
+      PATH="$PWD/.ci-venv/bin:$PATH"
+    fi
+    shellcheck tests/*.sh
+    echo "== yaml parse (compose + k8s, multi-doc)"
+    .ci-venv/bin/pip install -q pyyaml
+    git ls-files '*.yml' '*.yaml' '*.yml_with_elastic' | .ci-venv/bin/python -c 'import sys, yaml; bad = 0
+    for f in sys.stdin.read().split():
+        try:
+            list(yaml.safe_load_all(open(f)))
+        except Exception as e:
+            print("FAIL", f, e); bad = 1
+    sys.exit(bad)'
+    echo "== docker compose config"
+    if docker compose version >/dev/null 2>&1; then
+      export OPENSEARCH_INITIAL_ADMIN_PASSWORD=changeme MYSQL_ROOT_PASSWORD=changeme LOCAL_USER_ID=1000 LOCAL_GROUP_ID=1000
+      for f in opensearch/docker-compose.yml pulsar/compose.yml tmp/compose.yml zookeeper_mysql_memcache_redis_set/docker-compose.yml zookeeper_mysql_memcache_redis_set/t/docker-compose.yml; do
+        echo "-- $f"; docker compose -f "$f" config -q
+      done
+    else
+      echo "NOTICE: docker compose not on this agent; compose interpolation check NOT run (YAML syntax still checked above)"
+    fi

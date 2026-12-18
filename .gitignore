@@ -3,3 +3,4 @@ zookeeper_mysql_memcache_redis_set/t/data/
 zookeeper_mysql_memcache_redis_set/docker_data/
 .env
 *.pem
+.ci-venv/
